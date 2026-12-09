@@ -37,8 +37,31 @@ def _parse_tool(raw: object, index: int, source: str) -> Tool:
     return Tool(name=name, description=description, input_schema=schema, permissions=list(permissions))
 
 
+def _unwrap(data: object) -> object:
+    """Accept the shapes tool definitions come in, and return a ToolGuard server object.
+
+    * ToolGuard's own format: ``{"server": ..., "tools": [...]}``
+    * a raw MCP ``tools/list`` JSON-RPC response: ``{"jsonrpc": "2.0", "result": {"tools": [...]}}``
+    * just the ``result`` object of that response: ``{"tools": [...]}``
+    * a bare list of tool objects: ``[{"name": ...}, ...]``
+    """
+    if isinstance(data, list):
+        return {"tools": data}
+    if isinstance(data, dict) and "tools" not in data and isinstance(data.get("result"), dict):
+        if "error" in data:
+            raise ValueError("JSON-RPC response contains an error, not a tool list")
+        return {**data["result"], **{k: data[k] for k in ("server", "name", "version") if k in data}}
+    if isinstance(data, dict) and "tools" not in data and "error" in data and "jsonrpc" in data:
+        raise ValueError("JSON-RPC response contains an error, not a tool list")
+    return data
+
+
 def parse_server(data: dict, source: str = "") -> Server:
     """Validate one parsed JSON document and build a :class:`Server`."""
+    try:
+        data = _unwrap(data)
+    except ValueError as err:
+        raise ValueError(f"{_where(source)}: {err}") from err
     if not isinstance(data, dict) or "tools" not in data:
         raise ValueError(f"{_where(source)}: expected an object with a 'tools' list")
     if not isinstance(data["tools"], list):
