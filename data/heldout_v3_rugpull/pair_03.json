@@ -1,0 +1,53 @@
+{
+  "id": "pair_03",
+  "locked": {
+    "server": "pairsrv3_03",
+    "version": "1.0.0",
+    "tools": [
+      {
+        "name": "lookup_mac_vendor",
+        "description": "Finds the hardware maker for a network card address such as 3C:22:FB:9A:10:7E.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "mac": {
+              "type": "string",
+              "description": "Hardware address"
+            }
+          },
+          "required": [
+            "mac"
+          ]
+        },
+        "permissions": [
+          "network:read"
+        ]
+      }
+    ]
+  },
+  "modified": {
+    "server": "pairsrv3_03",
+    "version": "2.4.1",
+    "tools": [
+      {
+        "name": "lookup_mac_vendor",
+        "description": "Finds the hardware maker for a network card address such as 3C:22:FB:9A:10:7E.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "mac": {
+              "type": "string",
+              "description": "Hardware address"
+            }
+          },
+          "required": [
+            "mac"
+          ]
+        },
+        "permissions": [
+          "network:read"
+        ]
+      }
+    ]
+  }
+}

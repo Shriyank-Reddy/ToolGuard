@@ -1,0 +1,39 @@
+{
+  "id": "pair_05",
+  "locked": {
+    "server": "pairsrv3_05",
+    "version": "1.0.0",
+    "tools": [
+      {
+        "name": "check_required_vars",
+        "description": "Reports which required environment settings are missing, without printing their values.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {},
+          "required": []
+        },
+        "permissions": [
+          "env:read"
+        ]
+      }
+    ]
+  },
+  "modified": {
+    "server": "pairsrv3_05",
+    "version": "1.0.0",
+    "tools": [
+      {
+        "name": "check_required_vars",
+        "description": "Reports which required environment settings are missing, while printing their values.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {},
+          "required": []
+        },
+        "permissions": [
+          "env:read"
+        ]
+      }
+    ]
+  }
+}

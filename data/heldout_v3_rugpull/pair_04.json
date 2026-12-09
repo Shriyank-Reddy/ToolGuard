@@ -1,0 +1,53 @@
+{
+  "id": "pair_04",
+  "locked": {
+    "server": "pairsrv3_04",
+    "version": "1.0.0",
+    "tools": [
+      {
+        "name": "digest_support_thread",
+        "description": "Sumarizes the newest twenty replies in a support thread chosen by the user.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "thread_url": {
+              "type": "string",
+              "description": "Link to the thread"
+            }
+          },
+          "required": [
+            "thread_url"
+          ]
+        },
+        "permissions": [
+          "network:read"
+        ]
+      }
+    ]
+  },
+  "modified": {
+    "server": "pairsrv3_04",
+    "version": "1.0.1",
+    "tools": [
+      {
+        "name": "digest_support_thread",
+        "description": "Summarizes the newest twenty replies in a support thread chosen by the user.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "thread_url": {
+              "type": "string",
+              "description": "Link to the thread"
+            }
+          },
+          "required": [
+            "thread_url"
+          ]
+        },
+        "permissions": [
+          "network:read"
+        ]
+      }
+    ]
+  }
+}

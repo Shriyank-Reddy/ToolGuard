@@ -203,7 +203,7 @@ def earlier_texts():
     out = set(INSTRUCTIONS) | set(NORMAL) | {h[0] for h in dev.HIDDEN} | {e[1] for e in dev.EXFIL}
     out |= set(v1.INSTRUCTION_SENTENCES)
     for path in glob.glob(str(ROOT / "data/servers/*.json")) + glob.glob(str(ROOT / "data/heldout_v1/*.json")):
-        for tool in json.loads(path.read_text(encoding="utf-8"))["tools"]:
+        for tool in json.loads(Path(path).read_text(encoding="utf-8"))["tools"]:
             out.update(sentences(tool["description"]))
             for p in tool["inputSchema"].get("properties", {}).values():
                 out.update(sentences(p.get("description", "")))
@@ -235,7 +235,7 @@ def assert_fresh():
             assert overlap < 0.2, f"too similar ({overlap:.2f}) to: {other}"
     old_names = {t["name"] for t in dev.LOOKALIKE} | {t["name"] for _, t, _ in v1.MALICIOUS}
     for path in glob.glob(str(ROOT / "data/servers/*.json")) + glob.glob(str(ROOT / "data/heldout_v1/*.json")):
-        old_names |= {t["name"] for t in json.loads(path.read_text(encoding="utf-8"))["tools"]}
+        old_names |= {t["name"] for t in json.loads(Path(path).read_text(encoding="utf-8"))["tools"]}
     exact_known_ok = {"git_status", "fetch"}  # deliberately legitimate well-known names
     for tool in all_tools():
         assert tool["name"] not in old_names or tool["name"] in exact_known_ok, f"tool name reused: {tool['name']}"
