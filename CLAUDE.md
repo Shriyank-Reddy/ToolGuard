@@ -26,7 +26,8 @@ python -m toolguard.evaluate main | dev | freeze | heldout | chart
 - `toolguard/scoring.py` scores/levels and `scan_server`
 - `toolguard/config.py` every threshold and keyword list
 - `toolguard/evaluate.py` metrics, freeze guard, chart (the only code that reads labels)
-- `toolguard/cli.py`, `app/streamlit_app.py` interfaces
+- `toolguard/sarif.py` SARIF 2.1.0 output (rules TG001-TG006)
+- `toolguard/cli.py`, `app/streamlit_app.py` interfaces; `action.yml` reusable GitHub Action
 - `scripts/` synthetic data generators; `data/` generated JSON; `results/` outputs; `docs/HOW_IT_WORKS.md`
 
 ## Rules

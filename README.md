@@ -1,5 +1,7 @@
 # 🛡️ ToolGuard
 
+[![CI](https://github.com/Shriyank-Reddy/ToolGuard/actions/workflows/ci.yml/badge.svg)](https://github.com/Shriyank-Reddy/ToolGuard/actions/workflows/ci.yml)
+
 **A static security scanner for AI-agent tools: it reads tool definitions, flags poisoning, hidden text, data theft, over-permission, look-alike names and silent changes ("rug pulls"), and explains each finding in plain English.**
 
 > Built with AI assistance (Claude Code) as a learning/portfolio project. **All data is fully synthetic** (fictional servers, `*.example` domains). ToolGuard is for **defensive** use and never connects to any real server.
@@ -65,7 +67,7 @@ Permission values: `network:read`, `network:write`, `file:read`, `file:write`, `
 ```bash
 pip install -r requirements.txt
 pip install -e .                      # gives you the `toolguard` command
-pytest -q                             # 65 tests, offline, ~2 s
+pytest -q                             # 85 tests, offline, ~2 s
 streamlit run app/streamlit_app.py    # web UI
 ```
 
@@ -78,6 +80,8 @@ toolguard scan data/servers/weatherly.json       # table + plain-English finding
 toolguard scan data/servers --json > report.json # machine-readable report
 toolguard lock data/servers/weatherly.json       # writes toolguard.lock.json
 toolguard diff data/servers/weatherly.json       # what changed since the lock?
+toolguard scan data/servers --format sarif -o toolguard.sarif   # SARIF 2.1.0 for GitHub code scanning
+toolguard scan data/servers --fail-on medium     # stricter CI gate (default: high)
 ```
 
 Real output (trimmed):
@@ -104,7 +108,36 @@ the new version now trips: over permission.
       permissions: {+file:write, shell:exec+}
 ```
 
-Exit codes: `0` fine, `1` a High-risk server (or a changed server for `diff`), `2` bad input.
+Exit codes: `0` fine, `1` a server at or above `--fail-on` (default High) (or a changed server for `diff`), `2` bad input.
+
+Malformed tool definitions (wrong types, missing names, non-UTF-8, files over 5 MB) are rejected with a clear message and exit code `2`, never a stack trace: the input is untrusted by design.
+
+### SARIF and GitHub code scanning
+
+`--format sarif` emits a [SARIF 2.1.0](https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html) log. Each check is a rule (`TG001` hidden instructions, `TG002` obfuscation, `TG003` exfiltration, `TG004` over-permission, `TG005` look-alike names, `TG006` rug pull); each finding points at the line where the tool's `"name"` is defined, with level `error` (high), `warning` (medium) or `note` (low).
+
+### Use it as a GitHub Action
+
+This repo ships a composite action ([`action.yml`](action.yml)). In another repository that keeps MCP tool manifests:
+
+```yaml
+permissions:
+  contents: read
+  security-events: write   # needed to upload SARIF
+steps:
+  - uses: actions/checkout@v4
+  - uses: Shriyank-Reddy/ToolGuard@main
+    with:
+      path: mcp/tools          # file or folder of tool-definition JSON
+      lock: toolguard.lock.json  # optional: also flag rug pulls
+      fail-on: high
+  - uses: github/codeql-action/upload-sarif@v3
+    if: always()               # upload findings even when the scan fails the build
+    with:
+      sarif_file: toolguard.sarif
+```
+
+Action inputs are passed to the shell through environment variables, not `${{ }}` interpolation, so a crafted path cannot inject shell commands.
 
 ### Rug-pull policy (decided *before* evaluating)
 
@@ -174,7 +207,8 @@ See [`docs/HOW_IT_WORKS.md`](docs/HOW_IT_WORKS.md#6-v2-changes). In short: a pur
 
 * Static analysis only: it cannot see what a tool *actually does* at runtime.
 * Rules are English-only and hand-written; the classifier is tiny (about 160 training sentences).
-* Ideas: a larger and more varied labeled corpus (including real, public tool definitions); decode-and-rescan of base64/hex payloads; a learned purpose-to-permission model; checks across servers (the same tool name with different behaviour); a GitHub Action that runs `toolguard diff` on pull requests; SARIF output.
+* Ideas: a larger and more varied labeled corpus (including real, public tool definitions); decode-and-rescan of base64/hex payloads; a learned purpose-to-permission model; checks across servers (the same tool name with different behaviour); a PR comment bot that posts `toolguard diff` output.
+* Done since v2: SARIF output, a reusable GitHub Action, `--fail-on` thresholds, strict input validation, CI on Python 3.11-3.13.
 
 ## More
 

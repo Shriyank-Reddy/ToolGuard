@@ -2,8 +2,6 @@
 import json
 from pathlib import Path
 
-import pytest
-
 from toolguard.cli import main
 from toolguard.loader import load_path, load_server
 from toolguard.models import Finding

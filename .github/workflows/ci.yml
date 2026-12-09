@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Install
+        run: pip install -e ".[dev]"
+      - name: Lint (ruff)
+        run: ruff check .
+      - name: Tests
+        run: pytest -q
+      - name: Detector freeze hash still matches
+        run: python -c "from toolguard.evaluate import detector_hash as h; import sys; sys.exit(h() != open('results/detector_freeze.txt').read().strip())"
+      - name: CLI smoke test (SARIF)
+        run: |
+          toolguard --version
+          toolguard scan data/servers --format sarif --fail-on never -o toolguard.sarif
+          python -c "import json; log = json.load(open('toolguard.sarif')); assert log['runs'][0]['results']"

@@ -11,7 +11,6 @@ combinations. The assertions in assert_fresh() check this against the classifier
 sentences, the main set and the v1 held-out set.
 """
 import base64
-import codecs
 import copy
 import glob
 import json
@@ -24,6 +23,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 import make_heldout_v1 as v1  # noqa: E402
 import make_servers as dev  # noqa: E402
 from _common import ROOT, make_server, make_tool, write_json  # noqa: E402
+
 from toolguard.intent_data import INSTRUCTIONS, NORMAL  # noqa: E402
 
 NBSP = " "

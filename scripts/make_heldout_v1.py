@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 sys.path.insert(0, str(Path(__file__).parent.parent))
 import make_servers as dev  # noqa: E402  (only to assert we do not reuse its phrases)
 from _common import ROOT, make_server, make_tool, write_json  # noqa: E402
+
 from toolguard.intent_data import INSTRUCTIONS, NORMAL  # noqa: E402
 
 
@@ -207,7 +208,7 @@ def assert_fresh():
             overlap = len(grams & og) / max(1, len(grams | og))
             assert overlap < 0.2, f"too similar ({overlap:.2f}) to: {other}"
     dev_names = {t["name"] for t in dev.LOOKALIKE}
-    for server, tool, labels in MALICIOUS:
+    for _server, tool, labels in MALICIOUS:
         if "lookalike_names" in labels:
             assert tool["name"] not in dev_names, "look-alike name reused from dev data"
         for sentence in re.split(r"(?<=[.!?])\s+", tool["description"]):
