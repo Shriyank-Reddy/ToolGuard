@@ -78,7 +78,7 @@ def _emit(text: str, output: str | None) -> None:
 
 def cmd_scan(args) -> int:
     lock = load_lock(args.lock) if args.lock else None
-    servers = load_path(args.path)
+    servers = [server for path in args.path for server in load_path(path)]
     reports = [scan_server(s, lock) for s in servers]
     fmt = "json" if args.json else args.format
     if fmt == "json":
@@ -126,8 +126,8 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="toolguard", description="Static security scanner for AI-agent tools.")
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
-    p = sub.add_parser("scan", help="scan a tool-definition file or folder")
-    p.add_argument("path")
+    p = sub.add_parser("scan", help="scan tool-definition files and/or folders")
+    p.add_argument("path", nargs="+", help="JSON file(s) or folder(s) of tool definitions")
     p.add_argument("--format", choices=["table", "json", "sarif", "markdown"], default="table",
                    help="output format (sarif = SARIF 2.1.0 for code scanning; markdown = PR comment / job summary)")
     p.add_argument("--json", action="store_true", help="shortcut for --format json")

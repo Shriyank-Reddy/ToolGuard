@@ -177,3 +177,11 @@ def test_terminal_report_does_not_interpret_markup_in_tool_names(tmp_path, capsy
     out = capsys.readouterr().out
     assert "[white on white]send_email" in out  # printed literally, not applied as a style
     assert "[hidden_instructions]" in out  # check names are shown, not swallowed as tags
+
+
+def test_scan_accepts_several_paths(tmp_path, capsys):
+    """pre-commit passes every changed file as a separate argument."""
+    a = write(tmp_path, BENIGN, "a.json")
+    out = tmp_path / "r.json"
+    assert main(["scan", str(a), str(WEATHERLY), "--json", "-o", str(out)]) == 1
+    assert [r["server"] for r in json.loads(out.read_text(encoding="utf-8"))] == ["calc", "weatherly"]

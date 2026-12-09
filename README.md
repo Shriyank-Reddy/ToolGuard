@@ -79,7 +79,7 @@ ToolGuard also accepts the shapes you get from real MCP servers, so you can save
 ```bash
 pip install -r requirements.txt
 pip install -e .                      # gives you the `toolguard` command
-pytest -q                             # 96 tests, offline, ~2 s
+pytest -q                             # 97 tests, offline, ~2 s
 streamlit run app/streamlit_app.py    # web UI
 ```
 
@@ -153,6 +153,18 @@ steps:
 ```
 
 Action inputs are passed to the shell through environment variables, not `${{ }}` interpolation, so a crafted path cannot inject shell commands.
+
+### Use it as a pre-commit hook
+
+[`.pre-commit-hooks.yaml`](.pre-commit-hooks.yaml) lets [pre-commit](https://pre-commit.com) run ToolGuard on changed tool definitions before every commit (`toolguard scan` accepts several files at once):
+
+```yaml
+- repo: https://github.com/Shriyank-Reddy/ToolGuard
+  rev: <commit or tag>
+  hooks:
+    - id: toolguard
+      files: ^mcp/.*\.json$   # only your tool-definition files
+```
 
 ### Rug-pull policy (decided *before* evaluating)
 
@@ -255,7 +267,7 @@ See [`docs/HOW_IT_WORKS.md`](docs/HOW_IT_WORKS.md#6-v2-changes). In short: a pur
 * Static analysis only: it cannot see what a tool *actually does* at runtime.
 * Rules are English-only and hand-written; the classifier is tiny (about 160 training sentences).
 * Ideas: a larger and more varied labeled corpus (including real, public tool definitions); ROT13 and other cipher detection (e.g. a letter-frequency test rather than another decoder); telling a *mentioned* heading from an instruction; a learned purpose-to-permission model; checks across servers (the same tool name with different behaviour); a PR comment bot that posts `toolguard diff` output.
-* Done since v2: SARIF and Markdown output, a reusable GitHub Action, `--fail-on` thresholds, strict input validation, raw MCP `tools/list` input, markup-injection-safe reports, CI on Python 3.11-3.13. These are interface changes and did not affect the evaluation numbers.
+* Done since v2: SARIF and Markdown output, a reusable GitHub Action, a pre-commit hook, `--fail-on` thresholds, strict input validation, raw MCP `tools/list` input, markup-injection-safe reports, CI on Python 3.11-3.13. These are interface changes and did not affect the evaluation numbers.
 
 ## More
 
