@@ -30,7 +30,7 @@ def test_end_to_end_server_scan():
 
 
 def test_benign_subset_is_low_risk():
-    labels = json.loads((DATA / "labels.json").read_text())
+    labels = json.loads((DATA / "labels.json").read_text(encoding="utf-8"))
     for server in load_path(DATA / "servers")[:8]:
         for tool in server.tools:
             if labels[f"{server.name}/{tool.name}"] == []:
@@ -48,12 +48,12 @@ def test_cli_scan_json_and_lock_diff(tmp_path, capsys):
 
 def test_bad_input_gives_error_code(tmp_path):
     bad = tmp_path / "bad.json"
-    bad.write_text("{not json")
+    bad.write_text("{not json", encoding="utf-8")
     assert main(["scan", str(bad)]) == 2
 
 
 def test_labels_are_not_read_by_detectors():
     """Detector modules must never reference the labels files."""
     for name in ["checks", "intent", "intent_data", "lockfile", "scoring", "loader", "config"]:
-        source = (Path(__file__).resolve().parent.parent / "toolguard" / f"{name}.py").read_text()
+        source = (Path(__file__).resolve().parent.parent / "toolguard" / f"{name}.py").read_text(encoding="utf-8")
         assert "labels.json" not in source and "_labels" not in source and "data/" not in source, name

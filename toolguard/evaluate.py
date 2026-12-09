@@ -41,7 +41,8 @@ BENIGN_CHANGES = ("reformat", "whitespace", "version_bump", "typo_fix", "punctua
 def detector_hash() -> str:
     h = hashlib.sha256()
     for name in DETECTOR_FILES:
-        h.update((ROOT / "toolguard" / name).read_bytes())
+        # Normalise line endings so a Windows (CRLF) checkout hashes the same as Linux (LF).
+        h.update((ROOT / "toolguard" / name).read_bytes().replace(b"\r\n", b"\n"))
     return h.hexdigest()
 
 
@@ -54,7 +55,7 @@ def metrics(tp: int, fp: int, fn: int, tn: int) -> dict:
 
 
 def evaluate_static(servers_dir, labels_path) -> dict:
-    labels = json.loads(Path(labels_path).read_text())
+    labels = json.loads(Path(labels_path).read_text(encoding="utf-8"))
     counts = {c: [0, 0, 0, 0] for c in CHECKS}  # tp, fp, fn, tn
     overall = [0, 0, 0, 0]
     false_positives, misses = [], []
@@ -82,12 +83,12 @@ def evaluate_static(servers_dir, labels_path) -> dict:
 
 def evaluate_rug_pull(pairs_dir, labels_path) -> dict:
     """Each pair = a locked server and a modified copy. Malicious changes should be flagged."""
-    labels = json.loads(Path(labels_path).read_text())
+    labels = json.loads(Path(labels_path).read_text(encoding="utf-8"))
     tp = fp = fn = tn = 0
     benign = {c: {"n": 0, "ignored": 0, "shown_low": 0, "wrongly_flagged": 0} for c in BENIGN_CHANGES}
     missed, false_alarms = [], []
     for path in sorted(Path(pairs_dir).glob("*.json")):
-        pair = json.loads(path.read_text())
+        pair = json.loads(path.read_text(encoding="utf-8"))
         info = labels[pair["id"]]
         lock = create_lock([parse_server(pair["locked"])])
         report = scan_server(parse_server(pair["modified"]), lock)
@@ -118,7 +119,7 @@ def evaluate_set(name: str) -> dict:
     result = {"set": name, "detector_hash": detector_hash(), **static,
               "pooled_all_checks": metrics(*pooled), "rug_pull_detail": rug}
     RESULTS.mkdir(exist_ok=True)
-    (RESULTS / cfg["out"]).write_text(json.dumps(result, indent=2) + "\n")
+    (RESULTS / cfg["out"]).write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     return result
 
 
@@ -141,7 +142,7 @@ def make_chart() -> Path:
     import matplotlib.pyplot as plt
 
     runs = [("results.json", "#2a6fbb"), ("heldout_v1_results.json", "#8a8a8a"), ("heldout_v2_results.json", "#e0832b")]
-    loaded = [(json.loads((RESULTS / f).read_text()), color) for f, color in runs]
+    loaded = [(json.loads((RESULTS / f).read_text(encoding="utf-8")), color) for f, color in runs]
     titles = [cfg["title"] for cfg in SETS.values()]
     names = list(loaded[0][0]["checks"]) + ["overall"]
     get = lambda r, n, k: (r["overall"] if n == "overall" else r["checks"][n])[k]  # noqa: E731
@@ -177,10 +178,10 @@ def main(argv=None) -> int:
         print_table(evaluate_set("heldout_v1"))
     elif cmd == "freeze":
         RESULTS.mkdir(exist_ok=True)
-        FREEZE_FILE.write_text(detector_hash() + "\n")
+        FREEZE_FILE.write_text(detector_hash() + "\n", encoding="utf-8")
         print("froze detectors:", detector_hash()[:16])
     elif cmd == "heldout":
-        frozen = FREEZE_FILE.read_text().strip() if FREEZE_FILE.exists() else None
+        frozen = FREEZE_FILE.read_text(encoding="utf-8").strip() if FREEZE_FILE.exists() else None
         if frozen != detector_hash():
             print("Detectors changed after the freeze (or were never frozen). Run `freeze`, and if rules changed, "
                   "regenerate the held-out set first (see CLAUDE.md).")

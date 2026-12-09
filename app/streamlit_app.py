@@ -123,7 +123,7 @@ def page_results():
         if not path.exists():
             st.warning(f"{path.name} not found. Run `python -m toolguard.evaluate main`.")
             continue
-        res = json.loads(path.read_text())
+        res = json.loads(path.read_text(encoding="utf-8"))
         st.subheader(f"{title}: {res['n_tools']} tools, {res['n_malicious']} malicious")
         rows = {**res["checks"], "overall (tool level)": res["overall"]}
         st.dataframe(pd.DataFrame(rows).T[["tp", "fp", "fn", "tn", "precision", "recall", "fpr"]])
