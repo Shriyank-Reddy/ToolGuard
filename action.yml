@@ -1,0 +1,41 @@
+name: "ToolGuard scan"
+description: "Statically scan AI-agent / MCP tool definitions for poisoning, hidden text, exfiltration, over-permission, look-alikes and rug pulls."
+branding:
+  icon: shield
+  color: red
+inputs:
+  path:
+    description: "Tool-definition JSON file or folder to scan"
+    required: true
+  lock:
+    description: "Optional lockfile to compare against (rug-pull check)"
+    required: false
+    default: ""
+  fail-on:
+    description: "Fail the step at this server risk level: medium, high or never"
+    required: false
+    default: "high"
+  sarif-file:
+    description: "Where to write the SARIF report"
+    required: false
+    default: "toolguard.sarif"
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - name: Install ToolGuard
+      shell: bash
+      run: pip install "${{ github.action_path }}"
+    - name: Scan
+      shell: bash
+      env:
+        TG_PATH: ${{ inputs.path }}
+        TG_LOCK: ${{ inputs.lock }}
+        TG_FAIL_ON: ${{ inputs.fail-on }}
+        TG_SARIF: ${{ inputs.sarif-file }}
+      run: |
+        args=(scan "$TG_PATH" --format sarif -o "$TG_SARIF" --fail-on "$TG_FAIL_ON")
+        if [ -n "$TG_LOCK" ]; then args+=(--lock "$TG_LOCK"); fi
+        toolguard "${args[@]}"

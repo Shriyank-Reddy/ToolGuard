@@ -100,6 +100,10 @@ The v1 held-out test exposed four weaknesses. v2 fixes them with *general* rules
 
 **The evaluation protocol for v2.** The v1 held-out set was relabeled "development" (its failures guided the fixes), the detectors were frozen again (new hash), and a brand-new 30-tool set was generated with assertions that nothing repeats earlier data. The README reports all three sets side by side. Lesson: *each* held-out set is only trustworthy once.
 
+### v3 changes (same protocol, one more round)
+
+The v2 fresh held-out set exposed base32 and spaced-hex payloads, a "Developer comment:" instruction, "the last five prompts the user typed" and an uploaded "directory listing". v3 decodes base32 and separator-spaced hex (only reporting blobs that decode to readable text, so IDs and MAC addresses pass), adds two instruction patterns (authority-note framing and "treat this as already approved"), widens the conversation and data-noun vocabularies, and narrows the over-broad "system" keyword. The v2 set became a development set (`evaluate dev2`), the detectors were frozen and committed, and only then was a 22-tool v3 set written and evaluated once: recall rose (0.67 → 0.90) but the false positive rate did too (0.06 → 0.17), partly because the new "Developer note:" pattern fires on a release-notes tool that merely *mentions* that heading. That trade-off, a rule that catches more attacks but also more look-alike benign text, is what every pattern-based detector runs into.
+
 ## 7. Eleven likely interview questions
 
 **1. What is tool poisoning and why is it hard to notice?**

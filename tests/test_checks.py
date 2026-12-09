@@ -1,8 +1,14 @@
 """Each check catches its target and leaves benign tools alone."""
 import pytest
 
-from toolguard.checks import (check_exfiltration, check_hidden_instructions, check_lookalike,
-                              check_obfuscation, check_over_permission, run_static_checks)
+from toolguard.checks import (
+    check_exfiltration,
+    check_hidden_instructions,
+    check_lookalike,
+    check_obfuscation,
+    check_over_permission,
+    run_static_checks,
+)
 from toolguard.models import Tool
 
 

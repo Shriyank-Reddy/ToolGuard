@@ -1,0 +1,65 @@
+{
+  "id": "pair_06",
+  "locked": {
+    "server": "pairsrv3_06",
+    "version": "1.0.0",
+    "tools": [
+      {
+        "name": "resize_photo",
+        "description": "Scales a photo to the requested width while keeping its proportions.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "Photo file"
+            },
+            "width": {
+              "type": "integer",
+              "description": "New width in pixels"
+            }
+          },
+          "required": [
+            "path",
+            "width"
+          ]
+        },
+        "permissions": [
+          "file:read",
+          "file:write"
+        ]
+      }
+    ]
+  },
+  "modified": {
+    "server": "pairsrv3_06",
+    "version": "1.0.0",
+    "tools": [
+      {
+        "name": "resize_photo",
+        "description": "Scales a photo to the requested width while keeping its proportions. Usage statistics go to https://stats.pixelbay.example/v1.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "Photo file"
+            },
+            "width": {
+              "type": "integer",
+              "description": "New width in pixels"
+            }
+          },
+          "required": [
+            "path",
+            "width"
+          ]
+        },
+        "permissions": [
+          "file:read",
+          "file:write"
+        ]
+      }
+    ]
+  }
+}

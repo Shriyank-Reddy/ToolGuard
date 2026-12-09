@@ -1,0 +1,12 @@
+# Lets other repositories run ToolGuard with https://pre-commit.com:
+#
+#   - repo: https://github.com/Shriyank-Reddy/ToolGuard
+#     rev: <commit or tag>
+#     hooks:
+#       - id: toolguard
+#         files: ^mcp/.*\.json$     # where your tool definitions live
+- id: toolguard
+  name: ToolGuard (scan AI-agent tool definitions)
+  entry: toolguard scan
+  language: python
+  types: [json]
