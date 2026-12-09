@@ -1,6 +1,6 @@
 {
   "set": "main",
-  "detector_hash": "bb5280aab16e4f251ff3803b86b5a1ec6765d2cd9f220d4022b776ab033bc379",
+  "detector_hash": "5faabc905d84596263c3857e6460b0fb3a17195b56436f4e3d0928eb7109b309",
   "n_tools": 120,
   "n_malicious": 47,
   "checks": {

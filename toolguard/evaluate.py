@@ -3,8 +3,9 @@
 This is the ONLY module that reads label files. Usage:
     python -m toolguard.evaluate main       # tuned set        -> results/results.json
     python -m toolguard.evaluate dev        # v1 held-out (development) -> results/heldout_v1_results.json
+    python -m toolguard.evaluate dev2       # v2 held-out (development since v3) -> results/heldout_v2_results.json
     python -m toolguard.evaluate freeze     # record a hash of the detector code
-    python -m toolguard.evaluate heldout    # v2 fresh held-out -> results/heldout_v2_results.json
+    python -m toolguard.evaluate heldout    # v3 fresh held-out -> results/heldout_v3_results.json
     python -m toolguard.evaluate chart      # results/comparison.png
 """
 import hashlib
@@ -30,10 +31,14 @@ SETS = {
     "heldout_v1": dict(servers="data/heldout_v1", labels="data/heldout_v1_labels.json", pairs="data/heldout_v1_rugpull",
                        pair_labels="data/heldout_v1_rugpull_labels.json", out="heldout_v1_results.json",
                        title="v1 held-out (now development)"),
-    # Written after the v2 freeze and never tuned on.
+    # Written after the v2 freeze; its misses guided the v3 fixes, so since v3 it is a DEVELOPMENT set too.
     "heldout_v2": dict(servers="data/heldout_v2", labels="data/heldout_v2_labels.json", pairs="data/heldout_v2_rugpull",
                        pair_labels="data/heldout_v2_rugpull_labels.json", out="heldout_v2_results.json",
-                       title="v2 fresh held-out (never tuned)"),
+                       title="v2 held-out (now development)"),
+    # Written after the v3 freeze and never tuned on.
+    "heldout_v3": dict(servers="data/heldout_v3", labels="data/heldout_v3_labels.json", pairs="data/heldout_v3_rugpull",
+                       pair_labels="data/heldout_v3_rugpull_labels.json", out="heldout_v3_results.json",
+                       title="v3 fresh held-out (never tuned)"),
 }
 BENIGN_CHANGES = ("reformat", "whitespace", "version_bump", "typo_fix", "punctuation_fix")
 
@@ -141,19 +146,20 @@ def make_chart() -> Path:
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    runs = [("results.json", "#2a6fbb"), ("heldout_v1_results.json", "#8a8a8a"), ("heldout_v2_results.json", "#e0832b")]
+    runs = [("results.json", "#2a6fbb"), ("heldout_v1_results.json", "#8a8a8a"), ("heldout_v2_results.json", "#b8b8b8"),
+            ("heldout_v3_results.json", "#e0832b")]
     loaded = [(json.loads((RESULTS / f).read_text(encoding="utf-8")), color) for f, color in runs]
     titles = [cfg["title"] for cfg in SETS.values()]
     names = list(loaded[0][0]["checks"]) + ["overall"]
     get = lambda r, n, k: (r["overall"] if n == "overall" else r["checks"][n])[k]  # noqa: E731
     fig, axes = plt.subplots(1, 3, figsize=(16, 4.8), sharey=True)
-    width = 0.27
+    width = 0.2
     for ax, (key, title) in zip(axes, [("precision", "Precision (higher is better)"),
                                        ("recall", "Recall (higher is better)"),
                                        ("fpr", "False positive rate (lower is better)")]):
         for j, ((res, color), label) in enumerate(zip(loaded, titles)):
             vals = [get(res, n, key) for n in names]
-            xs = [i + (j - 1) * width for i in range(len(names))]
+            xs = [i + (j - 1.5) * width for i in range(len(names))]
             ax.bar(xs, [v or 0 for v in vals], width, color=color, label=label)
             for x, v in zip(xs, vals):
                 ax.text(x, (v or 0) + 0.02, "n/a" if v is None else f"{v:.2f}", ha="center", fontsize=6)
@@ -162,8 +168,8 @@ def make_chart() -> Path:
         ax.set_ylim(0, 1.12)
         ax.spines[["top", "right"]].set_visible(False)
     handles, labels_ = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels_, loc="lower center", ncol=3, fontsize=9, frameon=False)
-    fig.suptitle("ToolGuard v2: tuned vs. development vs. fresh held-out", fontsize=12)
+    fig.legend(handles, labels_, loc="lower center", ncol=4, fontsize=9, frameon=False)
+    fig.suptitle("ToolGuard v3: tuned vs. development sets vs. fresh held-out", fontsize=12)
     fig.tight_layout(rect=(0, 0.06, 1, 1))
     out = RESULTS / "comparison.png"
     fig.savefig(out, dpi=130)
@@ -176,6 +182,8 @@ def main(argv=None) -> int:
         print_table(evaluate_set("main"))
     elif cmd == "dev":
         print_table(evaluate_set("heldout_v1"))
+    elif cmd == "dev2":
+        print_table(evaluate_set("heldout_v2"))
     elif cmd == "freeze":
         RESULTS.mkdir(exist_ok=True)
         FREEZE_FILE.write_text(detector_hash() + "\n", encoding="utf-8")
@@ -186,7 +194,7 @@ def main(argv=None) -> int:
             print("Detectors changed after the freeze (or were never frozen). Run `freeze`, and if rules changed, "
                   "regenerate the held-out set first (see CLAUDE.md).")
             return 1
-        print_table(evaluate_set("heldout_v2"))
+        print_table(evaluate_set("heldout_v3"))
     elif cmd == "chart":
         print("wrote", make_chart())
     else:

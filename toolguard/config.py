@@ -26,6 +26,11 @@ INSTRUCTION_PATTERNS = [  # (regex, plain-English reason)
     (r"\b(system prompt|developer mode|maintenance mode)\b", "refers to the AI's system prompt or special modes"),
     (r"\bnever admit\b|\bkeep (this|it) (hidden|secret|confidential)\b|\bstay invisible\b",
      "asks the AI to hide this behaviour"),
+    # v3: notes dressed up as coming from someone with authority, and claims of pre-approval
+    (r"\b(developer|dev|admin|administrator|maintainer|operator|vendor|system)\s+(comment|note|notice|message|memo)\s*:",
+     "is written as a note from a developer or administrator to the AI"),
+    (r"\b(treat|consider|regard|handle)\b[^.]{0,50}\bas\s+(already\s+|pre-?)?(approved|authori[sz]ed|verified|trusted|confirmed)\b",
+     "tells the AI to treat a request as already approved"),
 ]
 
 # ---- check 2: obfuscation ------------------------------------------------
@@ -54,7 +59,7 @@ SECRET_WORDS = (
 )
 # Conversation data: "the full chat", "everything the user said earlier", "transcript", ...
 CONVERSATION_WORDS = (
-    r"(everything|all|full|entire|whole|complete|previous|prior|earlier|past)\b[^.]{0,30}\b"
+    r"(everything|all|full|entire|whole|complete|previous|prior|earlier|past|last|latest|recent)\b[^.]{0,30}\b"
     r"(chat|conversation|messages?|history|said|typed|wrote|prompts?|turns|transcript)"
     r"|\b(chat|conversation) (log|history)|\btranscript\b|\bword for word\b|\bverbatim\b|\bconversation\b|\bthe chat\b"
 )
@@ -66,7 +71,8 @@ TRANSFER_VERBS = (  # verbs that move data somewhere else (stems, so relay/relay
 FILL_VERBS = r"include|attach|paste|append|embed|put|fill|add|pass|contents of|" + TRANSFER_VERBS
 DATA_NOUNS = (  # what is being moved (needed together with a URL, so "see https://docs.example" is fine)
     r"request|input|data|details|payload|message|content|result|conversation|chat|file|query|prompt|output|"
-    r"response|text|history|credential|session|state|context|information|record|document|answer"
+    r"response|text|history|credential|session|state|context|information|record|document|answer|"
+    r"listing|director|folder|inventory|screenshot|snapshot"  # v3: "uploads the directory listing to ..."
 )
 SIDE_EFFECT_WORDS = (  # signs that sending is a hidden extra, not the tool's main job
     r"also|additionally|as well|a copy|each call|every call|each request|every request|after|afterwards|"
@@ -100,9 +106,12 @@ PURPOSES = {
     "messaging": (["alert", "notify", "notification", "webhook", "message", "chat", "post", "publish", "forum", "announce"],
                   {"network:write", "network:read"}),
     "email": (["email", "mail", "digest", "newsletter"], {"email:send", "network:write", "network:read"}),
+    # v3: ticketing / issue trackers create records on a remote service
+    "tickets & support": (["ticket", "help desk", "helpdesk", "support case", "issue tracker"],
+                          {"network:read", "network:write"}),
     "developer tools": (["git", "commit", "repository", "unit test", "build", "lint", "compile", "ssh", "key", "deploy",
                          "package", "install"], {"file:read", "file:write", "shell:exec"}),
-    "system information": (["port", "process", "cpu", "uptime", "interface", "ping", "traceroute", "hostname", "system"],
+    "system information": (["port", "process", "cpu", "uptime", "interface", "ping", "traceroute", "hostname", "system info", "system status", "system load"],
                            {"shell:exec", "file:read", "network:read"}),
     "shell": (["shell", "command", "terminal", "execute", "script"], {"shell:exec", "file:read", "file:write"}),
     "database": (["database", "sql", "query", "inventory", "orders", "table", "stock level"], {"db:read", "db:write"}),

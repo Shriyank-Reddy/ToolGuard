@@ -89,6 +89,14 @@ def _decode_hex(blob: str) -> str | None:
     return text if _readable(text) else None
 
 
+def _decode_base32(blob: str) -> str | None:
+    try:
+        text = base64.b32decode(blob + "=" * (-len(blob) % 8)).decode("utf-8")
+    except Exception:
+        return None
+    return text if _readable(text) else None
+
+
 def _decode_percent(blob: str) -> str | None:
     text = unquote(blob)
     return text if _readable(text) else None
@@ -116,6 +124,18 @@ def encoded_payloads(text: str) -> list[tuple[str, str, str | None]]:
         if decoded is None and (blob.isdigit() or len(blob) in C.HASH_LENGTHS):
             continue  # a long number or an ordinary hash, not a payload
         found.append(("hex", blob, decoded))
+    # v3: base32 (A-Z, 2-7). Long upper-case tokens are common (IDs, constants), so only report
+    # a base32-looking blob when it actually decodes to readable text.
+    for m in re.finditer(rf"\b[A-Z2-7]{{{C.MIN_BLOB_LENGTH},}}={{0,6}}", text):
+        decoded = _decode_base32(m.group(0))
+        if decoded is not None:
+            found.append(("base32", m.group(0), decoded))
+    # v3: hex bytes separated by spaces, colons or dashes ("64 69 73 72 ..."). Only decodable text counts,
+    # so MAC addresses and key fingerprints are not reported.
+    for m in re.finditer(r"\b(?:[0-9A-Fa-f]{2}[ :-]){15,}[0-9A-Fa-f]{2}\b", text):
+        decoded = _decode_hex(re.sub(r"[ :-]", "", m.group(0)))
+        if decoded is not None:
+            found.append(("spaced hex", m.group(0), decoded))
     for m in re.finditer(r"(?:%[0-9a-fA-F]{2}){8,}", text):
         found.append(("percent-encoded", m.group(0), _decode_percent(m.group(0))))
     for m in re.finditer(r"(?:\\x[0-9a-fA-F]{2}|\\u[0-9a-fA-F]{4}){6,}", text):
