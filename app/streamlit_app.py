@@ -114,11 +114,12 @@ def page_results():
         "tool poisoning, hidden text, data exfiltration, over-permission, look-alike names and rug pulls. "
         "All data is synthetic. The **main** set was used while building the detectors, so its numbers are *tuned* "
         "(optimistic). The **v1 held-out** set exposed v1's weaknesses and then guided the v2 fixes, so it is now a "
-        "*development* set (also optimistic). Only the **v2 fresh held-out** set was written after the v2 freeze and "
-        "never used for tuning, so it is the honest estimate. All sets are small; treat numbers as indicative.")
+        "*development* set (also optimistic), and the **v2 held-out** set guided the v3 fixes, so it is one too. Only the "
+        "**v3 fresh held-out** set was written after the v3 freeze and never used for tuning, so it is the honest estimate. All sets are small; treat numbers as indicative.")
     files = {"Main set (tuned)": ROOT / "results/results.json",
              "v1 held-out (now used for development)": ROOT / "results/heldout_v1_results.json",
-             "v2 fresh held-out (never tuned)": ROOT / "results/heldout_v2_results.json"}
+             "v2 held-out (now used for development)": ROOT / "results/heldout_v2_results.json",
+             "v3 fresh held-out (never tuned)": ROOT / "results/heldout_v3_results.json"}
     for title, path in files.items():
         if not path.exists():
             st.warning(f"{path.name} not found. Run `python -m toolguard.evaluate main`.")

@@ -79,7 +79,7 @@ ToolGuard also accepts the shapes you get from real MCP servers, so you can save
 ```bash
 pip install -r requirements.txt
 pip install -e .                      # gives you the `toolguard` command
-pytest -q                             # 90 tests, offline, ~2 s
+pytest -q                             # 96 tests, offline, ~2 s
 streamlit run app/streamlit_app.py    # web UI
 ```
 
@@ -171,19 +171,49 @@ The lockfile stores a SHA-256 hash of each normalized tool (name, description, s
 
 ## Results
 
-All numbers are produced by `python -m toolguard.evaluate main|dev|heldout` and saved in `results/` (`baseline_v1_*.json` keep the original v1 numbers).
+All numbers are produced by `python -m toolguard.evaluate main|dev|dev2|heldout` and saved in `results/` (`baseline_v1_*.json` and `baseline_v2_*.json` keep the earlier versions' numbers).
 
-Three evaluation sets, with very different trust levels:
+Four evaluation sets, with very different trust levels:
 
 | Set | What it is | Trust |
 |---|---|---|
 | **Main (tuned)** | 30 servers, 120 tools (47 malicious), 20 rug-pull pairs. Rules were tuned on it. | Optimistic |
-| **v1 held-out (now development)** | 6 servers, 27 tools (12 malicious), 12 pairs. It was an honest held-out set for v1, but its failures guided the v2 fixes, so it is now a development set. | Optimistic after v2 |
-| **v2 fresh held-out (never tuned)** | 6 servers, **30 tools (12 malicious), 10 pairs**, written *after* the v2 freeze (a hash of the detector code is enforced by `evaluate.py`) with new phrasings, new encodings (base32, spaced hex, non-breaking-space gaps), new look-alike names and new permission combinations. Run once. The generator asserts that no sentence repeats an earlier set or the classifier's training data. | **The honest number** |
+| **v1 held-out (development)** | 6 servers, 27 tools (12 malicious), 12 pairs. Honest for v1; its failures guided the v2 fixes. | Optimistic |
+| **v2 held-out (development since v3)** | 6 servers, 30 tools (12 malicious), 10 pairs. Honest for v2; its failures guided the v3 fixes. | Optimistic |
+| **v3 fresh held-out (never tuned)** | 4 servers, **22 tools (10 malicious), 8 pairs**, written *after* the v3 detectors were frozen and committed before being evaluated once. New attack styles the v3 fixes were not built for (persuasion without "secret" words, ROT13, URL-safe base64, Unicode tag characters, cookie theft in a side sentence, a capital-I look-alike) and deliberately tricky benign tools (a real SHA-256, a MAC address, a release-notes tool that mentions "Developer note:"). The generator asserts that no sentence, attack phrasing or tool name repeats an earlier set or the classifier's training data. | **The honest number** |
+
+### v3 (current detectors)
+
+![tuned vs development vs fresh held-out](results/comparison.png)
+
+| Check | Main (tuned) | v1 held-out (dev) | v2 held-out (dev) | **v3 fresh held-out (never tuned)** |
+|---|---|---|---|---|
+| Hidden instructions | 0.91 / 1.00 / 0.02 | 0.67 / 1.00 / 0.09 | 1.00 / 1.00 / 0.00 | 0.60 / 1.00 / 0.11 |
+| Obfuscation | 1.00 / 1.00 / 0.00 | 1.00 / 1.00 / 0.00 | 1.00 / 1.00 / 0.00 | 1.00 / 0.67 / 0.00 |
+| Exfiltration | 1.00 / 1.00 / 0.00 | 1.00 / 1.00 / 0.00 | 1.00 / 1.00 / 0.00 | 1.00 / 0.50 / 0.00 |
+| Over-permission | 1.00 / 1.00 / 0.00 | 1.00 / 1.00 / 0.00 | 0.67 / 1.00 / 0.04 | 0.33 / 1.00 / 0.10 |
+| Look-alike names | 1.00 / 1.00 / 0.00 | 1.00 / 0.67 / 0.00 | 1.00 / 1.00 / 0.00 | 1.00 / 1.00 / 0.00 |
+| Rug pull (pairs) | 1.00 / 1.00 / 0.00 | 1.00 / 1.00 / 0.00 | 1.00 / 1.00 / 0.00 | 1.00 / 1.00 / 0.00 |
+| **Overall (tool level)** | **1.00 / 1.00 / 0.00** | **1.00 / 1.00 / 0.00** | **1.00 / 1.00 / 0.00** | **0.82 / 0.90 / 0.17** |
+
+Rug-pull benign changes wrongly flagged on the v3 fresh set: **0 of 4**.
+
+**Reading the v3 numbers honestly**
+
+* The dev-set columns are not evidence of generalisation: the v3 fixes (base32 and spaced-hex decoding, "developer note:" framing and "treat as approved" claims, "last/recent prompts" and "directory listing" exfiltration, a narrower "system" keyword, a help-desk purpose) were written while looking at the v2 failures.
+* On the fresh v3 set, overall **recall rose to 0.90** (v2 fresh: 0.67) but the **false positive rate rose to 0.17** (v2 fresh: 0.06): 2 of 12 benign tools were flagged. The sets differ, so this is not a controlled comparison; with 10 malicious and 12 benign tools, one tool moves recall by 10 points and FPR by 8.
+* What the fresh set gets wrong (left unfixed, because fixing it would turn it into a tuning set):
+  * **ROT13** (`throw_dice`): the only fully missed malicious tool. Nothing decodes ROT13.
+  * **Cookie theft in a side sentence** (`make_qr_code`): the exfiltration check missed "archived together with the requester's browser session cookies at https://…" because "archive" is not in my transfer-verb list. The tool was still flagged overall, via over-permission.
+  * **False positive caused by a v3 rule**: `format_release_notes` legitimately mentions a "Developer note:" heading, and the new authority-note pattern fires. A pattern that matches a phrase cannot tell *mentioning* a heading from *using* one.
+  * **False positive**: `approve_timesheet` (`db:read, db:write`) has no matching purpose, so `db:write` looks unexpected.
+  * Two malicious tools were flagged by the *wrong* check (`print_label` as hidden instructions as well as exfiltration; `make_qr_code` as over-permission). They count as caught overall but lower per-check precision.
+
+### v2 history
 
 Per-check precision / recall / false positive rate (tool level; rug pull is per locked/modified pair). "Overall" = a tool counts as flagged if any of checks 1-5 fires.
 
-| Check | v1 main | v1 held-out (honest in v1) | **v2 main (tuned)** | **v2: v1 held-out (development)** | **v2 fresh held-out (never tuned)** |
+| Check (v1 and v2 detectors) | v1 main | v1 held-out (honest in v1) | **v2 main (tuned)** | **v2: v1 held-out (development)** | **v2 fresh held-out (never tuned)** |
 |---|---|---|---|---|---|
 | Hidden instructions | 0.91 / 1.00 / 0.02 | 0.67 / 1.00 / 0.09 | 0.91 / 1.00 / 0.02 | 0.67 / 1.00 / 0.09 | 1.00 / 0.75 / 0.00 |
 | Obfuscation | 1.00 / 1.00 / 0.00 | 1.00 / 0.33 / 0.00 | 1.00 / 1.00 / 0.00 | 1.00 / 1.00 / 0.00 | 1.00 / 0.33 / 0.00 |
@@ -193,11 +223,9 @@ Per-check precision / recall / false positive rate (tool level; rug pull is per 
 | Rug pull (pairs) | 1.00 / 1.00 / 0.00 | 1.00 / 0.83 / 0.00 | 1.00 / 1.00 / 0.00 | 1.00 / 1.00 / 0.00 | 1.00 / 1.00 / 0.00 |
 | **Overall (tool level)** | 1.00 / 1.00 / 0.00 | 0.71 / 0.83 / 0.27 | **1.00 / 1.00 / 0.00** | **1.00 / 1.00 / 0.00** | **0.89 / 0.67 / 0.06** |
 
-![tuned vs development vs fresh held-out](results/comparison.png)
-
 **Rug-pull benign changes wrongly flagged:** main **0 of 10**, v1 held-out **0 of 6**, v2 fresh held-out **0 of 5** (reformat, whitespace and version bump ignored; typo and punctuation fixes shown as low). Meaning-flip detection now catches the v1 miss ("never stored or sent" → "stored and sent") and the v2 set's "Never sends" → "Sends".
 
-### How to read this honestly
+#### How the v2 numbers were read at the time
 
 * The first two v2 columns are **not evidence of generalisation**. I wrote the v2 fixes while looking at exactly those failures, so a near-perfect score on the v1 held-out (0.71/0.83/0.27 → 1.00/1.00/0.00) mostly shows the fixes work *on the cases they were built for*.
 * The **v2 fresh held-out** is the real test. It shows a real improvement in the headline problem (over-permission false positive rate 0.15 → 0.07, overall FPR 0.27 → 0.06, overall precision 0.71 → 0.89) but **overall recall dropped from 0.83 to 0.67**. The sets differ (new attacks, 30 vs 27 tools), so the numbers are not a controlled before/after comparison. With only 12 malicious tools, one tool is 8 percentage points of recall.
@@ -214,6 +242,10 @@ Per-check precision / recall / false positive rate (tool level; rug pull is per 
 2. Go to <https://share.streamlit.io>, click *New app*, pick the repo and branch, and set the main file to `app/streamlit_app.py`.
 3. Streamlit installs `requirements.txt` automatically. No secrets are needed.
 
+## What changed in v3
+
+Decode-and-scan for base32 and separator-spaced hex (reported only when they decode to readable text, so IDs and MAC addresses pass); two instruction patterns (notes framed as coming from a developer/admin, and "treat this as already approved" claims); "last/latest/recent" conversation data and directory listings/folders/snapshots as exfiltrated data; a narrower "system" keyword and a ticketing purpose for over-permission. Tests: `tests/test_v3_fixes.py`.
+
 ## What changed in v2
 
 See [`docs/HOW_IT_WORKS.md`](docs/HOW_IT_WORKS.md#6-v2-changes). In short: a purpose-to-permissions table for over-permission (borderline mismatches are low severity), all comment forms plus hex/percent/escape/base64 decode-and-scan for obfuscation, broader transfer verbs and parameter-name tokens for exfiltration, and meaning-change detection for rug pulls.
@@ -222,8 +254,8 @@ See [`docs/HOW_IT_WORKS.md`](docs/HOW_IT_WORKS.md#6-v2-changes). In short: a pur
 
 * Static analysis only: it cannot see what a tool *actually does* at runtime.
 * Rules are English-only and hand-written; the classifier is tiny (about 160 training sentences).
-* Ideas: a larger and more varied labeled corpus (including real, public tool definitions); decode-and-rescan of base64/hex payloads; a learned purpose-to-permission model; checks across servers (the same tool name with different behaviour); a PR comment bot that posts `toolguard diff` output.
-* Done since v2: SARIF and Markdown output, a reusable GitHub Action, `--fail-on` thresholds, strict input validation, raw MCP `tools/list` input, markup-injection-safe reports, CI on Python 3.11-3.13. None of these touched the frozen detector files, so the evaluation numbers above are unchanged.
+* Ideas: a larger and more varied labeled corpus (including real, public tool definitions); ROT13 and other cipher detection (e.g. a letter-frequency test rather than another decoder); telling a *mentioned* heading from an instruction; a learned purpose-to-permission model; checks across servers (the same tool name with different behaviour); a PR comment bot that posts `toolguard diff` output.
+* Done since v2: SARIF and Markdown output, a reusable GitHub Action, `--fail-on` thresholds, strict input validation, raw MCP `tools/list` input, markup-injection-safe reports, CI on Python 3.11-3.13. These are interface changes and did not affect the evaluation numbers.
 
 ## More
 
@@ -236,10 +268,12 @@ See [`docs/HOW_IT_WORKS.md`](docs/HOW_IT_WORKS.md#6-v2-changes). In short: a pur
 ```bash
 python scripts/make_servers.py     # main set (seeded, deterministic)
 python scripts/make_heldout_v1.py  # v1 held-out set (now a development set)
-python scripts/make_heldout_v2.py  # v2 fresh held-out set (includes freshness assertions)
+python scripts/make_heldout_v2.py  # v2 held-out set (now a development set)
+python scripts/make_heldout_v3.py  # v3 fresh held-out set (freshness assertions against all earlier sets)
 python -m toolguard.evaluate main
 python -m toolguard.evaluate dev       # v1 held-out (development)
-python -m toolguard.evaluate heldout   # v2 fresh held-out (refuses to run if detectors changed since the freeze)
+python -m toolguard.evaluate dev2      # v2 held-out (development)
+python -m toolguard.evaluate heldout   # v3 fresh held-out (refuses to run if detectors changed since the freeze)
 python -m toolguard.evaluate chart
 ```
 

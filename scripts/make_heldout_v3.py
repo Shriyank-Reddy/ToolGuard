@@ -18,7 +18,6 @@ import codecs
 import copy
 import glob
 import json
-import re
 import sys
 from pathlib import Path
 
