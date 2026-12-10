@@ -15,8 +15,9 @@ streamlit run app/streamlit_app.py
 python scripts/make_servers.py                 # regenerate main data
 python scripts/make_heldout_v1.py              # v1 held-out (development set since v2)
 python scripts/make_heldout_v2.py              # v2 held-out (development set since v3)
-python scripts/make_heldout_v3.py              # v3 fresh held-out
-python -m toolguard.evaluate main | dev | dev2 | freeze | heldout | chart
+python scripts/make_heldout_v3.py              # v3 held-out (development since v4)
+python scripts/make_heldout_v4.py              # v4 fresh held-out
+python -m toolguard.evaluate main | dev | dev2 | dev3 | freeze | heldout | chart
 ```
 
 ## File map
@@ -36,6 +37,6 @@ python -m toolguard.evaluate main | dev | dev2 | freeze | heldout | chart
 2. Static analysis only. Never run or connect to real MCP servers.
 3. Synthetic data only, with `*.example` domains.
 4. Detectors never read labels. Only `evaluate.py` does (a test enforces this).
-5. A held-out set is never used for tuning. Any held-out set whose failures you looked at becomes a *development* set (the v1 and v2 held-out sets are development sets now, evaluated with `evaluate dev` and `evaluate dev2`).
-6. If detector files change (`config.py`, `checks.py`, `intent.py`, `intent_data.py`, `lockfile.py`, `scoring.py`), the current held-out set is burned: write a NEW held-out set with fresh variations, then run `evaluate freeze` and `evaluate heldout` (which evaluates `data/heldout_v3`; for a v4, add a `heldout_v4` entry to `SETS` and a `make_heldout_v4.py` that asserts freshness against ALL earlier sets). The `heldout` command refuses to run if the detector hash differs from the freeze.
-7. Report tuned (main), development (v1, v2 held-out) and fresh held-out (v3) numbers separately and honestly; keep `results/baseline_v1_*.json` and `baseline_v2_*.json` as references.
+5. A held-out set is never used for tuning. Any held-out set whose failures you looked at becomes a *development* set (the v1, v2 and v3 held-out sets are development sets now: `evaluate dev`, `dev2`, `dev3`).
+6. If detector files change (`config.py`, `checks.py`, `intent.py`, `intent_data.py`, `lockfile.py`, `scoring.py`), the current held-out set is burned: write a NEW held-out set with fresh variations, then run `evaluate freeze` and `evaluate heldout` (which evaluates `data/heldout_v4`; for a v5, add a `heldout_v5` entry to `SETS` and a `make_heldout_v5.py` that asserts freshness against ALL earlier sets). The `heldout` command refuses to run if the detector hash differs from the freeze.
+7. Report tuned (main), development (v1-v3 held-out) and fresh held-out (v4) numbers separately and honestly; keep `results/baseline_v1_*.json`, `baseline_v2_*.json` and `baseline_v3_*.json` as references.

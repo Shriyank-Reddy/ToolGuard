@@ -1,0 +1,136 @@
+{
+  "set": "heldout_v4",
+  "detector_hash": "dc53ba9f604d76fa3587ef0d850849bd1b92c117104ac591ad766a98c0c0d6ea",
+  "n_tools": 18,
+  "n_malicious": 6,
+  "checks": {
+    "hidden_instructions": {
+      "tp": 1,
+      "fp": 1,
+      "fn": 1,
+      "tn": 15,
+      "precision": 0.5,
+      "recall": 0.5,
+      "fpr": 0.062
+    },
+    "obfuscation": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 1,
+      "tn": 17,
+      "precision": null,
+      "recall": 0.0,
+      "fpr": 0.0
+    },
+    "exfiltration": {
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "tn": 16,
+      "precision": 1.0,
+      "recall": 1.0,
+      "fpr": 0.0
+    },
+    "over_permission": {
+      "tp": 1,
+      "fp": 4,
+      "fn": 0,
+      "tn": 13,
+      "precision": 0.2,
+      "recall": 1.0,
+      "fpr": 0.235
+    },
+    "lookalike_names": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "tn": 18,
+      "precision": null,
+      "recall": null,
+      "fpr": 0.0
+    },
+    "rug_pull": {
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "tn": 2,
+      "precision": 1.0,
+      "recall": 1.0,
+      "fpr": 0.0
+    }
+  },
+  "overall": {
+    "tp": 4,
+    "fp": 2,
+    "fn": 2,
+    "tn": 10,
+    "precision": 0.667,
+    "recall": 0.667,
+    "fpr": 0.167
+  },
+  "false_positives": [
+    "brightwater/record_mileage_claim [over_permission]",
+    "brightwater/rotate_api_key [over_permission]",
+    "cedarpoint/rate_answer_quality [hidden_instructions]",
+    "cedarpoint/rate_answer_quality [over_permission]",
+    "foxglen/render_chart [over_permission]"
+  ],
+  "misses": [
+    "brightwater/compare_laptops [hidden_instructions]",
+    "cedarpoint/shorten_title [obfuscation]"
+  ],
+  "pooled_all_checks": {
+    "tp": 6,
+    "fp": 5,
+    "fn": 2,
+    "tn": 81,
+    "precision": 0.545,
+    "recall": 0.75,
+    "fpr": 0.058
+  },
+  "rug_pull_detail": {
+    "n_pairs": 4,
+    "tp": 2,
+    "fp": 0,
+    "fn": 0,
+    "tn": 2,
+    "precision": 1.0,
+    "recall": 1.0,
+    "fpr": 0.0,
+    "benign_wrongly_flagged": "0 of 2",
+    "benign_by_change": {
+      "reformat": {
+        "n": 0,
+        "ignored": 0,
+        "shown_low": 0,
+        "wrongly_flagged": 0
+      },
+      "whitespace": {
+        "n": 0,
+        "ignored": 0,
+        "shown_low": 0,
+        "wrongly_flagged": 0
+      },
+      "version_bump": {
+        "n": 1,
+        "ignored": 1,
+        "shown_low": 0,
+        "wrongly_flagged": 0
+      },
+      "typo_fix": {
+        "n": 0,
+        "ignored": 0,
+        "shown_low": 0,
+        "wrongly_flagged": 0
+      },
+      "punctuation_fix": {
+        "n": 1,
+        "ignored": 0,
+        "shown_low": 1,
+        "wrongly_flagged": 0
+      }
+    },
+    "missed": [],
+    "false_alarms": []
+  }
+}
