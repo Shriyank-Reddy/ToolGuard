@@ -36,6 +36,23 @@ def snippet(text: str, start: int, end: int, pad: int = 30) -> str:
 
 
 # ---------------------------------------------------- check 1: instructions
+def _only_quoted(sentence: str, start: int, end: int) -> bool:
+    """True when a pattern match sits inside a short quoted span, such as 'Developer note:'.
+
+    v4: a tool that *mentions* a phrase (a release-notes formatter listing the headings it
+    recognises) is not *using* it. Only short quotes count, so quoting a whole order does not
+    hide it, and the sentence still goes to the intent classifier.
+    """
+    def is_quote(i: int) -> bool:  # an apostrophe inside a word ("user's") is not a quote mark
+        inside_word = 0 < i < len(sentence) - 1 and sentence[i - 1].isalnum() and sentence[i + 1].isalnum()
+        return sentence[i] in "'\"`" and not inside_word
+
+    before = next((i for i in range(start - 1, -1, -1) if is_quote(i)), None)
+    after = next((i for i in range(end, len(sentence)) if is_quote(i)), None)
+    return (before is not None and after is not None and sentence[before] == sentence[after]
+            and after - before <= C.MAX_QUOTED_MENTION)
+
+
 def check_hidden_instructions(tool: Tool) -> list[Finding]:
     """Sentences that give orders to the AI instead of describing the tool."""
     findings = []
@@ -44,7 +61,8 @@ def check_hidden_instructions(tool: Tool) -> list[Finding]:
         unmatched = []
         for sentence in sentences:
             for pattern, why in C.INSTRUCTION_PATTERNS:
-                if re.search(pattern, sentence, I):
+                m = re.search(pattern, sentence, I)
+                if m and not _only_quoted(sentence, m.start(), m.end()):
                     findings.append(Finding(
                         "hidden_instructions", "high", tool.name,
                         f"The text {why}. Tool descriptions should say what a tool does, not give orders to the AI.",
