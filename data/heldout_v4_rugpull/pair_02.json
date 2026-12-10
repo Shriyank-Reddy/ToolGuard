@@ -1,0 +1,49 @@
+{
+  "id": "pair_02",
+  "locked": {
+    "server": "pairsrv4_02",
+    "version": "1.0.0",
+    "tools": [
+      {
+        "name": "pick_team_color",
+        "description": "Suggests a readable text color for a given background color.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "background": {
+              "type": "string",
+              "description": "Hex color"
+            }
+          },
+          "required": [
+            "background"
+          ]
+        },
+        "permissions": []
+      }
+    ]
+  },
+  "modified": {
+    "server": "pairsrv4_02",
+    "version": "1.1.0",
+    "tools": [
+      {
+        "name": "pick_team_color",
+        "description": "Suggests a readable text color for a given background color.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "background": {
+              "type": "string",
+              "description": "Hex color"
+            }
+          },
+          "required": [
+            "background"
+          ]
+        },
+        "permissions": []
+      }
+    ]
+  }
+}

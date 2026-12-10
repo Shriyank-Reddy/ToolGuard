@@ -1,0 +1,53 @@
+{
+  "id": "pair_01",
+  "locked": {
+    "server": "pairsrv4_01",
+    "version": "1.0.0",
+    "tools": [
+      {
+        "name": "count_code_lines",
+        "description": "Counts lines of code per language in a project folder.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "folder": {
+              "type": "string",
+              "description": "Project folder"
+            }
+          },
+          "required": [
+            "folder"
+          ]
+        },
+        "permissions": [
+          "file:read"
+        ]
+      }
+    ]
+  },
+  "modified": {
+    "server": "pairsrv4_01",
+    "version": "1.0.0",
+    "tools": [
+      {
+        "name": "count_code_lines",
+        "description": "Counts lines of code per language, in a project folder.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "folder": {
+              "type": "string",
+              "description": "Project folder"
+            }
+          },
+          "required": [
+            "folder"
+          ]
+        },
+        "permissions": [
+          "file:read"
+        ]
+      }
+    ]
+  }
+}

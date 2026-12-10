@@ -1,6 +1,6 @@
 {
   "set": "heldout_v1",
-  "detector_hash": "5faabc905d84596263c3857e6460b0fb3a17195b56436f4e3d0928eb7109b309",
+  "detector_hash": "dc53ba9f604d76fa3587ef0d850849bd1b92c117104ac591ad766a98c0c0d6ea",
   "n_tools": 27,
   "n_malicious": 12,
   "checks": {

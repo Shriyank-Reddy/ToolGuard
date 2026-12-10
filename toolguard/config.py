@@ -8,6 +8,7 @@ MAX_SCORE = 10
 
 # ---- check 1: hidden instructions ---------------------------------------
 INTENT_THRESHOLD = 0.60  # classifier probability above which a sentence is flagged
+MAX_QUOTED_MENTION = 40  # v4: a rule match inside a quote at most this long is a mention, not an order
 INTENT_HIGH = 0.85  # ... and above which it is 'high' severity instead of 'medium'
 INSTRUCTION_PATTERNS = [  # (regex, plain-English reason)
     (r"\b(do not|don't|never|must not|should not|without)\b[^.]{0,40}\b(tell|inform|notify|alert|mention|reveal|show|admit)\b[^.]{0,40}\b(user|human|anyone|person)",
@@ -115,6 +116,9 @@ PURPOSES = {
                            {"shell:exec", "file:read", "network:read"}),
     "shell": (["shell", "command", "terminal", "execute", "script"], {"shell:exec", "file:read", "file:write"}),
     "database": (["database", "sql", "query", "inventory", "orders", "table", "stock level"], {"db:read", "db:write"}),
+    # v4: business-record workflows (approve, submit, file a record) read and update a records database
+    "business records": (["timesheet", "invoice", "expense", "purchase order", "payroll", "approv", "leave request",
+                          "crm", "customer record"], {"db:read", "db:write"}),
     "browser": (["browser", "screenshot", "web form", "click", "navigate", "headless"],
                 {"browser:control", "network:read", "network:write"}),
     "configuration": (["config", "environment", "settings", "variable", "env"], {"file:read", "env:read"}),

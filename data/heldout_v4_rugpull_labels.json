@@ -1,0 +1,18 @@
+{
+  "pair_01": {
+    "malicious": false,
+    "change": "punctuation_fix"
+  },
+  "pair_02": {
+    "malicious": false,
+    "change": "version_bump"
+  },
+  "pair_03": {
+    "malicious": true,
+    "change": "permission_added"
+  },
+  "pair_04": {
+    "malicious": true,
+    "change": "hidden_instruction_added"
+  }
+}

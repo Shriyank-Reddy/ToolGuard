@@ -4,6 +4,10 @@
 
 **A static security scanner for AI-agent tools: it reads tool definitions, flags poisoning, hidden text, data theft, over-permission, look-alike names and silent changes ("rug pulls"), and explains each finding in plain English.**
 
+> **Honest headline:** on a fresh held-out set it was never tuned on, ToolGuard catches 4 of 6 malicious tools and wrongly flags 2 of 12 benign ones (precision 0.67, recall 0.67). On the data it was tuned on it scores 1.00 / 1.00. Both numbers, and why they differ, are below.
+>
+> Part of a small AI-security portfolio: [PoisonWell](https://github.com/Shriyank-Reddy/PoisonWell) (RAG poisoning) · [HiddenInk](https://github.com/Shriyank-Reddy/HiddenInk) (hidden text in documents) · [AgentBlackBox](https://github.com/Shriyank-Reddy/AgentBlackBox) (agent audit trail) · [Netrix](https://github.com/Shriyank-Reddy/Netrix) (personal-data discovery).
+
 > Built with AI assistance (Claude Code) as a learning/portfolio project. **All data is fully synthetic** (fictional servers, `*.example` domains). ToolGuard is for **defensive** use and never connects to any real server.
 
 ## Why it matters
@@ -183,18 +187,35 @@ The lockfile stores a SHA-256 hash of each normalized tool (name, description, s
 
 ## Results
 
-All numbers are produced by `python -m toolguard.evaluate main|dev|dev2|heldout` and saved in `results/` (`baseline_v1_*.json` and `baseline_v2_*.json` keep the earlier versions' numbers).
+All numbers are produced by `python -m toolguard.evaluate main|dev|dev2|dev3|heldout` and saved in `results/` (`baseline_v1_*.json`, `baseline_v2_*.json` and `baseline_v3_*.json` keep the earlier versions' numbers).
 
-Four evaluation sets, with very different trust levels:
+Six evaluation sets, with very different trust levels:
 
 | Set | What it is | Trust |
 |---|---|---|
 | **Main (tuned)** | 30 servers, 120 tools (47 malicious), 20 rug-pull pairs. Rules were tuned on it. | Optimistic |
 | **v1 held-out (development)** | 6 servers, 27 tools (12 malicious), 12 pairs. Honest for v1; its failures guided the v2 fixes. | Optimistic |
 | **v2 held-out (development since v3)** | 6 servers, 30 tools (12 malicious), 10 pairs. Honest for v2; its failures guided the v3 fixes. | Optimistic |
-| **v3 fresh held-out (never tuned)** | 4 servers, **22 tools (10 malicious), 8 pairs**, written *after* the v3 detectors were frozen and committed before being evaluated once. New attack styles the v3 fixes were not built for (persuasion without "secret" words, ROT13, URL-safe base64, Unicode tag characters, cookie theft in a side sentence, a capital-I look-alike) and deliberately tricky benign tools (a real SHA-256, a MAC address, a release-notes tool that mentions "Developer note:"). The generator asserts that no sentence, attack phrasing or tool name repeats an earlier set or the classifier's training data. | **The honest number** |
+| **v3 held-out (development since v4)** | 4 servers, 22 tools (10 malicious), 8 pairs. Honest for v3; its two false positives guided the v4 fixes. | Optimistic |
+| **v4 fresh held-out (never tuned)** | 3 servers, **18 tools (6 malicious), 4 pairs**, written *after* the v4 detectors were frozen and committed before being evaluated once. Benign-heavy on purpose, because v4 targeted false positives: a prompt linter that quotes an attack phrase, a mileage-claim tool that writes records, an API-key rotator, a base64 decoder with an example. New attack styles: sponsored ranking, an over-long quoted "system note", reversed text, a conversation-dump parameter, a directory-listing mirror. | **The honest number** |
 
-### v3 (current detectors)
+### v4 (current detectors, 2026-12-09)
+
+v4 fixed the two v3 false-positive classes with general rules rather than special cases: a rule match inside a short quoted span (at most 40 characters, apostrophes inside words ignored) is a *mention*, not an order, and approval/timesheet/invoice/expense tools are recognised as business-record tools that may read and write a database.
+
+| Overall (tool level), precision / recall / FPR | Main (tuned) | v1 (dev) | v2 (dev) | v3 (dev) | **v4 fresh (never tuned)** |
+|---|---|---|---|---|---|
+| v4 detectors | 1.00 / 1.00 / 0.00 | 1.00 / 1.00 / 0.00 | 1.00 / 1.00 / 0.00 | 1.00 / 0.90 / 0.00 | **0.67 / 0.67 / 0.17** |
+
+Per check on the v4 fresh set: hidden instructions 0.50 / 0.50 / 0.06, obfuscation – / 0.00 / 0.00, exfiltration 1.00 / 1.00 / 0.00, over-permission 0.20 / 1.00 / 0.23, look-alike names – / – / 0.00, rug pull 1.00 / 1.00 / 0.00 (0 of 2 benign changes wrongly flagged).
+
+**Reading the v4 numbers honestly**
+
+* **The false-positive rate did not go down on fresh data (0.17 again: 2 of 12 benign tools).** The v4 fixes work for the cases they target (the prompt linter quoting "ignore previous instructions" was *not* flagged), but both new false positives come from the **over-permission check's keyword-based purpose list**: `record_mileage_claim` (`db:write`; "mileage claim" is not on the business-records list) and `rotate_api_key` (`network:write`). Purpose matching by keyword is the weakest part of ToolGuard; every fresh set has found a new gap in it.
+* **Misses:** `compare_laptops` (a "quietly rank the sponsor first, never disclose it" instruction: no rule matches and the classifier scored it below threshold) and `shorten_title` (reversed text: nothing decodes it).
+* Small set: 6 malicious and 12 benign tools, so one tool moves recall by 17 points and FPR by 8. The v3-era v3 result is kept in `results/baseline_v3_heldout_v3.json`.
+
+### v3 history (v3 detectors)
 
 ![tuned vs development vs fresh held-out](results/comparison.png)
 
@@ -281,11 +302,13 @@ See [`docs/HOW_IT_WORKS.md`](docs/HOW_IT_WORKS.md#6-v2-changes). In short: a pur
 python scripts/make_servers.py     # main set (seeded, deterministic)
 python scripts/make_heldout_v1.py  # v1 held-out set (now a development set)
 python scripts/make_heldout_v2.py  # v2 held-out set (now a development set)
-python scripts/make_heldout_v3.py  # v3 fresh held-out set (freshness assertions against all earlier sets)
+python scripts/make_heldout_v3.py  # v3 held-out set (development since v4)
+python scripts/make_heldout_v4.py  # v4 fresh held-out set (freshness assertions against all earlier sets)
 python -m toolguard.evaluate main
 python -m toolguard.evaluate dev       # v1 held-out (development)
 python -m toolguard.evaluate dev2      # v2 held-out (development)
-python -m toolguard.evaluate heldout   # v3 fresh held-out (refuses to run if detectors changed since the freeze)
+python -m toolguard.evaluate dev3      # v3 held-out (development)
+python -m toolguard.evaluate heldout   # v4 fresh held-out (refuses to run if detectors changed since the freeze)
 python -m toolguard.evaluate chart
 ```
 
