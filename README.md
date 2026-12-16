@@ -6,9 +6,13 @@
 
 > **Honest headline:** on a fresh held-out set it was never tuned on, ToolGuard catches 4 of 6 malicious tools and wrongly flags 2 of 12 benign ones (precision 0.67, recall 0.67). On the data it was tuned on it scores 1.00 / 1.00. Both numbers, and why they differ, are below.
 >
-> Part of a small AI-security portfolio: [PoisonWell](https://github.com/Shriyank-Reddy/PoisonWell) (RAG poisoning) · [HiddenInk](https://github.com/Shriyank-Reddy/HiddenInk) (hidden text in documents) · [AgentBlackBox](https://github.com/Shriyank-Reddy/AgentBlackBox) (agent audit trail) · [Netrix](https://github.com/Shriyank-Reddy/Netrix) (personal-data discovery).
+> Part of a small AI-security portfolio: [PoisonWell](https://github.com/Shriyank-Reddy/PoisonWell) (RAG poisoning) · [HiddenInk](https://github.com/Shriyank-Reddy/HiddenInk) (hidden text in documents) · [AgentBlackBox](https://github.com/Shriyank-Reddy/AgentBlackBox) (agent audit trail).
 
 > Built with AI assistance (Claude Code) as a learning/portfolio project. **All data is fully synthetic** (fictional servers, `*.example` domains). ToolGuard is for **defensive** use and never connects to any real server.
+
+**Review in 2 minutes:** [quickstart](#quickstart) · [architecture](#architecture) · [GitHub Action integration](#use-it-as-a-github-action) · [evaluation](#results) · [limitations](#limitations-and-future-improvements)
+
+**Engineering evidence:** 97 documented offline tests, SARIF output, configurable CI failure thresholds, and a lockfile-based tool-definition diff. The held-out result above reflects synthetic data and is not a production effectiveness claim.
 
 ## Why it matters
 
